@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MapVault — Restaurant List Manager</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+
+    mark.search-hl {
+      background-color: rgba(250, 204, 21, 0.35);
+      color: inherit;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .dark mark.search-hl {
+      background-color: rgba(234, 179, 8, 0.3);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.4-4.2-7-7.6-7-11a7 7 0 1114 0c0 3.4-2.6 6.8-7 11z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-lg font-bold tracking-tight leading-none">MapVault</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">Sort &amp; filter your Google Maps lists</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btnImportModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+          <svg class="w-4 h-4 text-slate-500 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
+          </svg>
+          <span class="hidden sm:inline">Import</span>
+        </button>
+
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition" title="Export filtered restaurants as CSV">
+          <svg class="w-4 h-4 text-slate-500 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4" />
+          </svg>
+          <span class="hidden lg:inline">Export CSV</span>
+        </button>
+
+        <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition" title="Export full backup as JSON">
+          <svg class="w-4 h-4 text-slate-500 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4" />
+          </svg>
+          <span class="hidden lg:inline">Export JSON</span>
+        </button>
+
+        <button id="btnAddModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span class="hidden sm:inline">Add Restaurant</span>
+          <span class="sm:hidden">Add</span>
+        </button>
+
+        <button id="btnThemeToggle" type="button" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Toggle light/dark mode" aria-label="Toggle theme">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Showing</p>
+          <p id="statTotal" class="text-xl font-bold mt-0.5">0</p>
+        </div>
+        <span class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" /></svg>
+        </span>
+      </div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Visited</p>
+          <p id="statVisited" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">0</p>
+        </div>
+        <span class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+        </span>
+      </div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Want to Go</p>
+          <p id="statWant" class="text-xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">0</p>
+        </div>
+        <span class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+        </span>
+      </div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Avg Rating</p>
+          <p id="statAvg" class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">—</p>
+        </div>
+        <span class="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.368-2.448a1 1 0 00-1.175 0l-3.368 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.05 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z" /></svg>
+        </span>
+      </div>
+    </section>
+
+    <!-- Filter & Query Control Panel -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <!-- Search Input -->
+        <div class="relative flex-1 max-w-xl">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" /><path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search name, cuisine, location, neighborhood, notes, tags..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition"
+          />
+          <button id="btnClearSearch" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Clear search">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 justify-between lg:justify-end">
+          <!-- Status Segmented Toggle -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70" role="group" aria-label="Status Filter">
+            <button type="button" data-status="all" class="status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">All</button>
+            <button type="button" data-status="Visited" class="status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Visited</button>
+            <button type="button" data-status="Want to Go" class="status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Want to Go</button>
+          </div>
+
+          <!-- View Mode Toggle -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">
+            <button id="btnViewCard" type="button" class="p-1.5 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition" title="Card Grid View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+            </button>
+            <button id="btnViewTable" type="button" class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition" title="Compact Table View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 6h18M3 12h18M3 18h18" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Dropdowns, Price Pills, Sort -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div class="lg:col-span-2">
+          <label for="filterCuisine" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Cuisine</label>
+          <select id="filterCuisine" class="w-full py-2 px-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="all">All Cuisines</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="filterCity" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Location</label>
+          <select id="filterCity" class="w-full py-2 px-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="all">All Locations</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="filterRating" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Min Rating</label>
+          <select id="filterRating" class="w-full py-2 px-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="0">Any Rating</option>
+            <option value="4.0">4.0+ ★</option>
+            <option value="4.3">4.3+ ★</option>
+            <option value="4.5">4.5+ ★</option>
+            <option value="4.7">4.7+ ★</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-3">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Price Level</span>
+          <div class="flex items-center gap-1.5" id="pricePills">
+            <button type="button" data-price="$" class="price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">$</button>
+            <button type="button" data-price="$$" class="price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">$$</button>
+            <button type="button" data-price="$$$" class="price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">$$$</button>
+            <button type="button" data-price="$$$$" class="price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition">$$$$</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3">
+          <label for="sortBy" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Sort By</label>
+          <div class="flex items-center gap-2">
+            <select id="sortBy" class="flex-1 py-2 px-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+              <option value="recent">Recently Added</option>
+              <option value="rating-desc">Rating (High–Low)</option>
+              <option value="name-asc">Name (A–Z)</option>
+              <option value="location-asc">Location (A–Z)</option>
+            </select>
+            <button id="btnResetFilters" type="button" class="hidden shrink-0 inline-flex items-center gap-1.5 py-2 px-2.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition" title="Reset all filters">
+              <span id="activeFilterBadge" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-600 text-white text-[10px]">0</span>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Area -->
+    <section id="resultsContainer">
+      <!-- Card Grid View -->
+      <div id="cardView" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Compact Table View -->
+      <div id="tableView" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Restaurant</th>
+                <th class="py-3 px-3 font-semibold">Status</th>
+                <th class="py-3 px-3 font-semibold">Rating</th>
+                <th class="py-3 px-3 font-semibold">Price</th>
+                <th class="py-3 px-3 font-semibold">Cuisine</th>
+                <th class="py-3 px-3 font-semibold">Location</th>
+                <th class="py-3 px-4 font-semibold">Personal Notes</th>
+                <th class="py-3 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-12 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" /><path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold">No matching restaurants</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Adjust your filters or import your Google Takeout JSON/CSV files.</p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <button id="btnEmptyReset" type="button" class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Reset Filters</button>
+          <button id="btnEmptyLoadSample" type="button" class="px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">Reset Samples</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Utility Bar -->
+    <footer class="pt-4 pb-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <p>Data stays private in your browser via <code class="px-1 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800">localStorage</code>.</p>
+      <div class="flex items-center gap-3">
+        <button id="btnResetSamples" type="button" class="hover:text-indigo-600 dark:hover:text-indigo-400 underline underline-offset-2 transition">Reset Samples</button>
+        <span>•</span>
+        <button id="btnClearAll" type="button" class="hover:text-rose-600 dark:hover:text-rose-400 underline underline-offset-2 transition">Clear All</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- MODAL: Add / Edit Restaurant -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h2 id="addModalTitle" class="text-base font-bold">Add Restaurant</h2>
+        <button type="button" data-close="addModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="restaurantForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="formId" />
+        <div>
+          <label for="formName" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Name *</label>
+          <input id="formName" required type="text" placeholder="e.g., Uchiko" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="formStatus" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Status</label>
+            <select id="formStatus" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Want to Go">Want to Go</option>
+              <option value="Visited">Visited</option>
+            </select>
+          </div>
+          <div>
+            <label for="formCuisine" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Cuisine</label>
+            <input id="formCuisine" type="text" placeholder="e.g., Japanese" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="formCity" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Location (City)</label>
+            <input id="formCity" type="text" placeholder="e.g., Austin" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label for="formNeighborhood" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Neighborhood</label>
+            <input id="formNeighborhood" type="text" placeholder="e.g., Hyde Park" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div>
+          <label for="formAddress" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Address</label>
+          <input id="formAddress" type="text" placeholder="e.g., 4200 N Lamar Blvd, Austin, TX 78756" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="formRating" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Rating (0–5)</label>
+            <input id="formRating" type="number" step="0.1" min="0" max="5" placeholder="4.7" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label for="formPrice" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Price Level</label>
+            <select id="formPrice" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="$">$ (Budget)</option>
+              <option value="$$" selected>$$ (Moderate)</option>
+              <option value="$$$">$$$ (Upscale)</option>
+              <option value="$$$$">$$$$ (Fine Dining)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="formUrl" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Google Maps URL</label>
+          <input id="formUrl" type="url" placeholder="https://maps.google.com/?q=..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="formLat" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Latitude</label>
+            <input id="formLat" type="number" step="any" placeholder="e.g., 30.3054" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label for="formLng" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Longitude</label>
+            <input id="formLng" type="number" step="any" placeholder="e.g., -97.7418" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div>
+          <label for="formTags" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tags (comma separated)</label>
+          <input id="formTags" type="text" placeholder="sushi, date night, patio" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label for="formNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Personal Notes</label>
+          <textarea id="formNote" rows="3" placeholder="What to order, who recommended it, tips..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 resize-none"></textarea>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" data-close="addModal" class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Save Restaurant</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Import Google Takeout Files -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-bold">Import Google Takeout Files</h2>
+        <button type="button" data-close="importModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600 dark:text-slate-400">
+          Upload one or more files: Google Takeout
+          <code class="px-1 py-0.5 text-xs rounded bg-slate-100 dark:bg-slate-800">Saved Places.json</code>
+          (GeoJSON), custom list
+          <code class="px-1 py-0.5 text-xs rounded bg-slate-100 dark:bg-slate-800">.csv</code>
+          files, or a MapVault JSON backup.
+        </p>
+
+        <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-3 text-xs text-indigo-800 dark:text-indigo-200">
+          Duplicates are automatically skipped by matching Google Maps URL or lowercase name.
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="dropzone" class="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition text-center">
+          <svg class="w-8 h-8 text-indigo-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M12 12v9m0-9l-3 3m3-3l3 3" />
+          </svg>
+          <div>
+            <p class="text-sm font-semibold">Drag &amp; drop files here</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Supports .json, .geojson, and .csv (multiple files allowed)</p>
+          </div>
+          <button id="btnPickFiles" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            Choose Files
+          </button>
+          <input id="fileInput" type="file" accept=".csv,.json,.geojson,application/json,text/csv" multiple class="hidden" />
+        </div>
+
+        <div class="flex items-center justify-between gap-4 pt-1">
+          <label for="importDefaultStatus" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Default status for imported items:</label>
+          <select id="importDefaultStatus" class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option value="Want to Go">Want to Go</option>
+            <option value="Visited">Visited</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+            <input id="importReplaceMode" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            Replace existing list
+          </label>
+          <button type="button" data-close="importModal" class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'mapvault_restaurants_v2';
+      const THEME_KEY = 'mapvault_theme';
+
+      // 12 realistic sample restaurants
+      const SAMPLE_RESTAURANTS = [
+        {
+          id: 'sample-1',
+          name: 'Uchiko',
+          status: 'Visited',
+          cuisine: 'Japanese',
+          city: 'Austin',
+          neighborhood: 'Hyde Park',
+          address: '4200 N Lamar Blvd, Austin, TX 78756',
+          rating: 4.8,
+          price: '$$$$',
+          note: 'Order the hama chili, hot rock wagyu, and fried milk dessert. Happy hour at 4pm is unbeatable.',
+          url: 'https://maps.google.com/?q=Uchiko+Austin+TX',
+          lat: 30.3054,
+          lng: -97.7418,
+          tags: ['sushi', 'date night', 'happy hour'],
+          addedAt: 1700000012000
+        },
+        {
+          id: 'sample-2',
+          name: 'Franklin Barbecue',
+          status: 'Visited',
+          cuisine: 'BBQ',
+          city: 'Austin',
+          neighborhood: 'East Austin',
+          address: '900 E 11th St, Austin, TX 78702',
+          rating: 4.7,
+          price: '$$',
+          note: 'Worth the wait. Fatty brisket melted in the mouth—bring lawn chairs and arrive early.',
+          url: 'https://maps.google.com/?q=Franklin+Barbecue+Austin+TX',
+          lat: 30.2701,
+          lng: -97.7313,
+          tags: ['iconic', 'brisket', 'lunch'],
+          addedAt: 1700000011000
+        },
+        {
+          id: 'sample-3',
+          name: 'Lucia',
+          status: 'Want to Go',
+          cuisine: 'Italian',
+          city: 'Dallas',
+          neighborhood: 'Bishop Arts',
+          address: '287 N Bishop Ave, Dallas, TX 75208',
+          rating: 4.8,
+          price: '$$$',
+          note: 'Book reservations 30 days in advance! Friends rave about the handmade pasta and house salumi.',
+          url: 'https://maps.google.com/?q=Lucia+Dallas+TX',
+          lat: 32.7495,
+          lng: -96.8286,
+          tags: ['reservations', 'pasta', 'date night'],
+          addedAt: 1700000010000
+        },
+        {
+          id: 'sample-4',
+          name: "Goldee's Barbecue",
+          status: 'Want to Go',
+          cuisine: 'BBQ',
+          city: 'Dallas',
+          neighborhood: 'Fort Worth',
+          address: '4645 Dick Price Rd, Fort Worth, TX 76140',
+          rating: 4.9,
+          price: '$$',
+          note: 'Top-ranked Texas Monthly BBQ spot. Try the pork ribs, beef rib, and Lao sausage.',
+          url: 'https://maps.google.com/?q=Goldees+Barbecue+Fort+Worth+TX',
+          lat: 32.6347,
+          lng: -97.2724,
+          tags: ['weekend', 'bucket list'],
+          addedAt: 1700000009000
+        },
+        {
+          id: 'sample-5',
+          name: 'Girl & The Goat',
+          status: 'Visited',
+          cuisine: 'American',
+          city: 'Chicago',
+          neighborhood: 'West Loop',
+          address: '809 W Randolph St, Chicago, IL 60607',
+          rating: 4.6,
+          price: '$$$',
+          note: 'Wood-fired pig face and roasted cauliflower are must-orders. Energetic vibe, great cocktails.',
+          url: 'https://maps.google.com/?q=Girl+and+The+Goat+Chicago+IL',
+          lat: 41.8842,
+          lng: -87.6480,
+          tags: ['share plates', 'west loop'],
+          addedAt: 1700000008000
+        },
+        {
+          id: 'sample-6',
+          name: 'Kasama',
+          status: 'Want to Go',
+          cuisine: 'Filipino',
+          city: 'Chicago',
+          neighborhood: 'Ukrainian Village',
+          address: '1001 N Winchester Ave, Chicago, IL 60622',
+          rating: 4.7,
+          price: '$$',
+          note: 'Bakery and breakfast sandwich in the morning; Michelin tasting menu at night.',
+          url: 'https://maps.google.com/?q=Kasama+Chicago+IL',
+          lat: 41.8998,
+          lng: -87.6756,
+          tags: ['michelin', 'bakery', 'breakfast'],
+          addedAt: 1700000007000
+        },
+        {
+          id: 'sample-7',
+          name: 'Via Carota',
+          status: 'Want to Go',
+          cuisine: 'Italian',
+          city: 'New York',
+          neighborhood: 'West Village',
+          address: '51 Grove St, New York, NY 10014',
+          rating: 4.6,
+          price: '$$$',
+          note: 'Go right before opening to snag a walk-in table. Cacio e pepe and insalata verde.',
+          url: 'https://maps.google.com/?q=Via+Carota+New+York+NY',
+          lat: 40.7331,
+          lng: -74.0037,
+          tags: ['walk-in', 'pasta', 'west village'],
+          addedAt: 1700000006000
+        },
+        {
+          id: 'sample-8',
+          name: 'Balthazar',
+          status: 'Visited',
+          cuisine: 'French',
+          city: 'New York',
+          neighborhood: 'SoHo',
+          address: '80 Spring St, New York, NY 10012',
+          rating: 4.5,
+          price: '$$$$',
+          note: 'Classic Parisian brasserie energy. Steak frites and warm bread basket never miss.',
+          url: 'https://maps.google.com/?q=Balthazar+New+York+NY',
+          lat: 40.7226,
+          lng: -73.9982,
+          tags: ['brunch', 'classic', 'soho'],
+          addedAt: 1700000005000
+        },
+        {
+          id: 'sample-9',
+          name: 'Los Tacos No. 1',
+          status: 'Visited',
+          cuisine: 'Mexican',
+          city: 'New York',
+          neighborhood: 'Chelsea Market',
+          address: '75 9th Ave, New York, NY 10011',
+          rating: 4.7,
+          price: '$',
+          note: 'Adobada taco on corn tortilla with everything on it. Fast-moving line.',
+          url: 'https://maps.google.com/?q=Los+Tacos+No+1+Chelsea+Market+NY',
+          lat: 40.7422,
+          lng: -74.0061,
+          tags: ['quick bite', 'tacos', 'budget'],
+          addedAt: 1700000004000
+        },
+        {
+          id: 'sample-10',
+          name: 'Nopa',
+          status: 'Visited',
+          cuisine: 'Mediterranean',
+          city: 'San Francisco',
+          neighborhood: 'NoPa',
+          address: '560 Divisadero St, San Francisco, CA 94117',
+          rating: 4.6,
+          price: '$$$',
+          note: 'Late-night wood-fired pork chop and flatbreads. Lively bar seating.',
+          url: 'https://maps.google.com/?q=Nopa+San+Francisco+CA',
+          lat: 37.7748,
+          lng: -122.4375,
+          tags: ['late night', 'wood-fired'],
+          addedAt: 1700000003000
+        },
+        {
+          id: 'sample-11',
+          name: 'Kin Khao',
+          status: 'Want to Go',
+          cuisine: 'Thai',
+          city: 'San Francisco',
+          neighborhood: 'Union Square',
+          address: '55 Cyril Magnin St, San Francisco, CA 94102',
+          rating: 4.5,
+          price: '$$$',
+          note: 'Pretty Hot Wings and Massaman curry. Authentic heat levels.',
+          url: 'https://maps.google.com/?q=Kin+Khao+San+Francisco+CA',
+          lat: 37.7851,
+          lng: -122.4090,
+          tags: ['spicy', 'michelin'],
+          addedAt: 1700000002000
+        },
+        {
+          id: 'sample-12',
+          name: 'Saffron House',
+          status: 'Visited',
+          cuisine: 'Mediterranean',
+          city: 'Austin',
+          neighborhood: 'South Lamar',
+          address: '2110 S Lamar Blvd, Austin, TX 78704',
+          rating: 4.1,
+          price: '$$',
+          note: 'Fresh hummus and warm pita; patio is great when the weather cools down.',
+          url: 'https://maps.google.com/?q=Austin+TX+Mediterranean',
+          lat: 30.2491,
+          lng: -97.7712,
+          tags: ['patio', 'casual'],
+          addedAt: 1700000001000
+        }
+      ];
+
+      // Application State
+      let restaurants = [];
+      let viewMode = 'card';
+      let filters = {
+        search: '',
+        status: 'all',
+        cuisine: 'all',
+        city: 'all',
+        minRating: 0,
+        prices: new Set(),
+        sort: 'recent'
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function cloneSamples() {
+        return SAMPLE_RESTAURANTS.map((r) => ({ ...r, tags: [...r.tags] }));
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved !== null) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) {
+              restaurants = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Could not read localStorage:', err);
+        }
+        restaurants = cloneSamples();
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(restaurants));
+        } catch (err) {
+          console.warn('Could not save localStorage:', err);
+        }
+      }
+
+      function initTheme() {
+        try {
+          const saved = localStorage.getItem(THEME_KEY);
+          if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (err) {
+          console.warn('Theme init warning:', err);
+        }
+      }
+
+      function showToast(message, type) {
+        const container = $('toastContainer');
+        const el = document.createElement('div');
+        const styles = {
+          info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900',
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white'
+        };
+        el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg transition-all duration-300 ' + (styles[type] || styles.info);
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str === undefined || str === null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function highlightText(text, query) {
+        const safe = escapeHtml(text);
+        if (!query) return safe;
+        const escapedQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return safe.replace(new RegExp('(' + escapedQ + ')', 'gi'), '<mark class="search-hl">$1</mark>');
+      }
+
+      function isValidCoord(val) {
+        return val !== undefined && val !== null && val !== '' && !isNaN(Number(val));
+      }
+
+      function populateDropdowns() {
+        const cuisines = Array.from(new Set(restaurants.map((r) => r.cuisine).filter(Boolean))).sort();
+        const cities = Array.from(new Set(restaurants.map((r) => r.city).filter(Boolean))).sort();
+
+        const cuisineSel = $('filterCuisine');
+        const prevCuisine = filters.cuisine;
+        cuisineSel.innerHTML =
+          '<option value="all">All Cuisines (' + cuisines.length + ')</option>' +
+          cuisines.map((c) => '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>').join('');
+        if (cuisines.includes(prevCuisine)) {
+          cuisineSel.value = prevCuisine;
+        } else {
+          filters.cuisine = 'all';
+        }
+
+        const citySel = $('filterCity');
+        const prevCity = filters.city;
+        citySel.innerHTML =
+          '<option value="all">All Locations (' + cities.length + ')</option>' +
+          cities.map((c) => '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>').join('');
+        if (cities.includes(prevCity)) {
+          citySel.value = prevCity;
+        } else {
+          filters.city = 'all';
+        }
+      }
+
+      function getFilteredRestaurants() {
+        const q = filters.search.trim().toLowerCase();
+        const list = restaurants.filter((r) => {
+          if (filters.status !== 'all' && r.status !== filters.status) return false;
+          if (filters.cuisine !== 'all' && r.cuisine !== filters.cuisine) return false;
+          if (filters.city !== 'all' && r.city !== filters.city) return false;
+          if (filters.minRating > 0 && (Number(r.rating) || 0) < filters.minRating) return false;
+          if (filters.prices.size > 0 && !filters.prices.has(r.price)) return false;
+
+          if (q) {
+            const haystack = [
+              r.name,
+              r.cuisine,
+              r.city,
+              r.neighborhood,
+              r.address,
+              r.note,
+              Array.isArray(r.tags) ? r.tags.join(' ') : ''
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+
+        switch (filters.sort) {
+          case 'rating-desc':
+            list.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+            break;
+          case 'name-asc':
+            list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            break;
+          case 'location-asc':
+            list.sort((a, b) => (a.city || a.address || '').localeCompare(b.city || b.address || ''));
+            break;
+          case 'recent':
+          default:
+            list.sort((a, b) => (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
+            break;
+        }
+        return list;
+      }
+
+      function countActiveFilters() {
+        let count = 0;
+        if (filters.search.trim()) count++;
+        if (filters.status !== 'all') count++;
+        if (filters.cuisine !== 'all') count++;
+        if (filters.city !== 'all') count++;
+        if (filters.minRating > 0) count++;
+        if (filters.prices.size > 0) count++;
+        if (filters.sort !== 'recent') count++;
+        return count;
+      }
+
+      function renderCard(r, q) {
+        const isVisited = r.status === 'Visited';
+        const statusClass = isVisited
+          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200 dark:border-amber-800';
+        const ratingDisplay = r.rating !== '' && r.rating !== undefined && !isNaN(Number(r.rating))
+          ? Number(r.rating).toFixed(1)
+          : '—';
+        const loc = [r.neighborhood, r.city].filter(Boolean).join(', ') || r.address || 'No location';
+        const hasCoords = isValidCoord(r.lat) && isValidCoord(r.lng);
+        const mapHref = r.url || (hasCoords ? 'https://www.google.com/maps?q=' + encodeURIComponent(r.lat + ',' + r.lng) : '');
+        const tagsHtml = (Array.isArray(r.tags) ? r.tags : []).slice(0, 4).map((t) => (
+          '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">#' + highlightText(t, q) + '</span>'
+        )).join('');
+
+        const noteHtml = r.note
+          ? '<p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-xl p-2.5">' + highlightText(r.note, q) + '</p>'
+          : '';
+
+        const mapLinkHtml = mapHref
+          ? '<a href="' + escapeHtml(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">View on Map <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5H4a1 1 0 00-1 1v14a1 1 0 001 1h14a1 1 0 001-1v-1" /></svg></a>'
+          : '<span class="text-slate-400">No map link</span>';
+
+        const coordBadgeHtml = hasCoords
+          ? '<span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 truncate" title="Coordinates: ' + Number(r.lat).toFixed(4) + ', ' + Number(r.lng).toFixed(4) + '">' + Number(r.lat).toFixed(2) + ', ' + Number(r.lng).toFixed(2) + '</span>'
+          : '';
+
+        return [
+          '<article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md transition">',
+          '  <div class="space-y-3">',
+          '    <div class="flex items-start justify-between gap-2">',
+          '      <div class="min-w-0">',
+          '        <h3 class="text-base font-bold leading-snug truncate">' + highlightText(r.name, q) + '</h3>',
+          '        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1 truncate">',
+          '          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.4-4.2-7-7.6-7-11a7 7 0 1114 0c0 3.4-2.6 6.8-7 11z" /><circle cx="12" cy="10" r="2.2" /></svg>',
+          '          <span class="truncate">' + highlightText(loc, q) + '</span>',
+          '        </p>',
+          '      </div>',
+          '      <button type="button" data-toggle-status="' + escapeHtml(r.id) + '" class="shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-full border ' + statusClass + ' hover:opacity-80 transition" title="Click to toggle status">' + escapeHtml(r.status) + '</button>',
+          '    </div>',
+          '    <div class="flex flex-wrap items-center gap-2 text-xs">',
+          '      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold">',
+          '        <svg class="w-3 h-3 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.368-2.448a1 1 0 00-1.175 0l-3.368 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.05 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z" /></svg>',
+          '        ' + ratingDisplay,
+          '      </span>',
+          '      <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">' + escapeHtml(r.price || '—') + '</span>',
+          '      <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">' + highlightText(r.cuisine || 'Other', q) + '</span>',
+          '    </div>',
+          noteHtml,
+          tagsHtml ? '<div class="flex flex-wrap gap-1.5">' + tagsHtml + '</div>' : '',
+          '  </div>',
+          '  <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">',
+          '    <div class="flex items-center gap-2 min-w-0">' + mapLinkHtml + coordBadgeHtml + '</div>',
+          '    <div class="flex items-center gap-1 shrink-0">',
+          '      <button type="button" data-edit="' + escapeHtml(r.id) + '" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition" title="Edit">',
+          '        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>',
+          '      </button>',
+          '      <button type="button" data-delete="' + escapeHtml(r.id) + '" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition" title="Delete">',
+          '        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>',
+          '      </button>',
+          '    </div>',
+          '  </div>',
+          '</article>'
+        ].join('\n');
+      }
+
+      function renderTableRow(r, q) {
+        const isVisited = r.status === 'Visited';
+        const statusClass = isVisited
+          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200 dark:border-amber-800';
+        const ratingDisplay = r.rating !== '' && r.rating !== undefined && !isNaN(Number(r.rating))
+          ? Number(r.rating).toFixed(1) + ' ★'
+          : '—';
+        const loc = [r.neighborhood, r.city].filter(Boolean).join(', ') || r.address || '—';
+        const hasCoords = isValidCoord(r.lat) && isValidCoord(r.lng);
+        const mapHref = r.url || (hasCoords ? 'https://www.google.com/maps?q=' + encodeURIComponent(r.lat + ',' + r.lng) : '');
+
+        return [
+          '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">',
+          '  <td class="py-3 px-4 font-semibold whitespace-nowrap">' + (mapHref ? '<a href="' + escapeHtml(mapHref) + '" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 dark:hover:text-indigo-400">' + highlightText(r.name, q) + '</a>' : highlightText(r.name, q)) + '</td>',
+          '  <td class="py-3 px-3 whitespace-nowrap"><button type="button" data-toggle-status="' + escapeHtml(r.id) + '" class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ' + statusClass + '">' + escapeHtml(r.status) + '</button></td>',
+          '  <td class="py-3 px-3 whitespace-nowrap font-medium text-indigo-600 dark:text-indigo-400">' + ratingDisplay + '</td>',
+          '  <td class="py-3 px-3 whitespace-nowrap font-medium">' + escapeHtml(r.price || '—') + '</td>',
+          '  <td class="py-3 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">' + highlightText(r.cuisine || 'Other', q) + '</td>',
+          '  <td class="py-3 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">' + highlightText(loc, q) + '</td>',
+          '  <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate" title="' + escapeHtml(r.note || '') + '">' + highlightText(r.note || '—', q) + '</td>',
+          '  <td class="py-3 px-4 whitespace-nowrap text-right">',
+          '    <div class="inline-flex items-center gap-1">',
+          '      <button type="button" data-edit="' + escapeHtml(r.id) + '" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition" title="Edit"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>',
+          '      <button type="button" data-delete="' + escapeHtml(r.id) + '" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition" title="Delete"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>',
+          '    </div>',
+          '  </td>',
+          '</tr>'
+        ].join('\n');
+      }
+
+      function render() {
+        const list = getFilteredRestaurants();
+        const q = filters.search.trim();
+
+        $('statTotal').textContent = String(list.length);
+        $('statVisited').textContent = String(list.filter((r) => r.status === 'Visited').length);
+        $('statWant').textContent = String(list.filter((r) => r.status === 'Want to Go').length);
+        const rated = list.map((r) => Number(r.rating)).filter((n) => !isNaN(n) && n > 0);
+        $('statAvg').textContent = rated.length
+          ? (rated.reduce((sum, n) => sum + n, 0) / rated.length).toFixed(2)
+          : '—';
+
+        const activeCount = countActiveFilters();
+        $('btnResetFilters').classList.toggle('hidden', activeCount === 0);
+        $('activeFilterBadge').textContent = String(activeCount);
+
+        if (list.length === 0) {
+          $('cardView').classList.add('hidden');
+          $('tableView').classList.add('hidden');
+          $('emptyState').classList.remove('hidden');
+          return;
+        }
+        $('emptyState').classList.add('hidden');
+
+        if (viewMode === 'card') {
+          $('cardView').classList.remove('hidden');
+          $('tableView').classList.add('hidden');
+          $('cardView').innerHTML = list.map((r) => renderCard(r, q)).join('');
+        } else {
+          $('cardView').classList.add('hidden');
+          $('tableView').classList.remove('hidden');
+          $('tableBody').innerHTML = list.map((r) => renderTableRow(r, q)).join('');
+        }
+      }
+
+      function resetFilters() {
+        filters.search = '';
+        filters.status = 'all';
+        filters.cuisine = 'all';
+        filters.city = 'all';
+        filters.minRating = 0;
+        filters.prices.clear();
+        filters.sort = 'recent';
+
+        $('searchInput').value = '';
+        $('btnClearSearch').classList.add('hidden');
+        $('filterCuisine').value = 'all';
+        $('filterCity').value = 'all';
+        $('filterRating').value = '0';
+        $('sortBy').value = 'recent';
+
+        document.querySelectorAll('.status-tab').forEach((btn) => {
+          const active = btn.dataset.status === 'all';
+          btn.className = active
+            ? 'status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        });
+
+        document.querySelectorAll('.price-pill').forEach((btn) => {
+          btn.className = 'price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition';
+        });
+
+        render();
+      }
+
+      // CSV parser handling quoted fields, escaped quotes, and multiline values
+      function parseCSVRows(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cell += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(cell.trim());
+              cell = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(cell.trim());
+              if (row.some((c) => c !== '')) rows.push(row);
+              row = [];
+              cell = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(cell.trim());
+              if (row.some((c) => c !== '')) rows.push(row);
+              row = [];
+              cell = '';
+            } else {
+              cell += ch;
+            }
+          }
+        }
+        row.push(cell.trim());
+        if (row.some((c) => c !== '')) rows.push(row);
+        return rows;
+      }
+
+      function parseCityFromAddress(address) {
+        if (!address || typeof address !== 'string') return '';
+        const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 3) {
+          return parts[parts.length - 3].replace(/\d+/g, '').trim() || parts[1];
+        }
+        if (parts.length === 2) {
+          return parts[0].replace(/\d+/g, '').trim();
+        }
+        return '';
+      }
+
+      function normalizeRecord(raw, defaultStatus, fallbackId) {
+        const name = String(raw.name || 'Unnamed Place').trim();
+        const rawStatus = String(raw.status || '').toLowerCase();
+        const status = rawStatus.includes('visit')
+          ? 'Visited'
+          : rawStatus.includes('want')
+            ? 'Want to Go'
+            : defaultStatus;
+        const parsedRating = raw.rating !== undefined && raw.rating !== '' ? parseFloat(raw.rating) : NaN;
+        const lat = isValidCoord(raw.lat) ? parseFloat(raw.lat) : undefined;
+        const lng = isValidCoord(raw.lng) ? parseFloat(raw.lng) : undefined;
+        const tags = Array.isArray(raw.tags)
+          ? raw.tags.map((t) => String(t).trim()).filter(Boolean)
+          : typeof raw.tags === 'string' && raw.tags.trim()
+            ? raw.tags.split(/[,;]/).map((t) => t.trim()).filter(Boolean)
+            : [];
+
+        return {
+          id: raw.id || fallbackId,
+          name: name,
+          status: status,
+          cuisine: String(raw.cuisine || 'Other').trim() || 'Other',
+          city: String(raw.city || parseCityFromAddress(raw.address) || '').trim(),
+          neighborhood: String(raw.neighborhood || '').trim(),
+          address: String(raw.address || '').trim(),
+          rating: !isNaN(parsedRating) ? Math.min(5, Math.max(0, parsedRating)) : '',
+          price: raw.price || '$$',
+          note: String(raw.note || raw.notes || '').trim(),
+          url: String(raw.url || '').trim(),
+          lat: lat,
+          lng: lng,
+          tags: tags,
+          addedAt: Number(raw.addedAt) || Date.now()
+        };
+      }
+
+      function parseCSVToRecords(text, defaultStatus, fileSeed) {
+        const rows = parseCSVRows(text);
+        if (rows.length < 2) return [];
+
+        const headers = rows[0].map((h) => h.toLowerCase().trim());
+        const findIdx = (names) => headers.findIndex((h) => names.includes(h));
+
+        const iName = findIdx(['title', 'name', 'restaurant', 'place']);
+        const iNote = findIdx(['note', 'notes', 'comment', 'comments', 'personal note', 'personal notes']);
+        const iUrl = findIdx(['url', 'link', 'maps url', 'google maps url', 'google_maps_url']);
+        const iCuisine = findIdx(['cuisine', 'category', 'type']);
+        const iCity = findIdx(['location', 'city']);
+        const iHood = findIdx(['neighborhood', 'area']);
+        const iAddress = findIdx(['address', 'formatted address']);
+        const iRating = findIdx(['rating', 'google rating', 'stars']);
+        const iPrice = findIdx(['price', 'price level']);
+        const iStatus = findIdx(['status', 'list', 'visited']);
+        const iLat = findIdx(['lat', 'latitude']);
+        const iLng = findIdx(['lng', 'lon', 'longitude']);
+        const iTags = findIdx(['tags', 'labels']);
+
+        if (iName === -1) return [];
+
+        const records = [];
+        for (let r = 1; r < rows.length; r++) {
+          const cells = rows[r];
+          const name = cells[iName];
+          if (!name) continue;
+          const recordId = 'csv-' + fileSeed + '-' + r;
+          records.push(normalizeRecord({
+            name: name,
+            status: iStatus >= 0 ? cells[iStatus] : '',
+            cuisine: iCuisine >= 0 ? cells[iCuisine] : '',
+            city: iCity >= 0 ? cells[iCity] : '',
+            neighborhood: iHood >= 0 ? cells[iHood] : '',
+            address: iAddress >= 0 ? cells[iAddress] : '',
+            rating: iRating >= 0 ? cells[iRating] : '',
+            price: iPrice >= 0 ? cells[iPrice] : '',
+            note: iNote >= 0 ? cells[iNote] : '',
+            url: iUrl >= 0 ? cells[iUrl] : '',
+            lat: iLat >= 0 ? cells[iLat] : '',
+            lng: iLng >= 0 ? cells[iLng] : '',
+            tags: iTags >= 0 ? cells[iTags] : ''
+          }, defaultStatus, recordId));
+        }
+        return records;
+      }
+
+      function parseJSONToRecords(text, defaultStatus, fileSeed) {
+        const data = JSON.parse(text);
+        const records = [];
+
+        // Google Takeout GeoJSON FeatureCollection (Saved Places.json)
+        if (data && data.type === 'FeatureCollection' && Array.isArray(data.features)) {
+          data.features.forEach((feat, i) => {
+            if (!feat || typeof feat !== 'object') return;
+            const props = feat.properties || {};
+            const loc = props.location || {};
+            const coords = feat.geometry && Array.isArray(feat.geometry.coordinates)
+              ? feat.geometry.coordinates
+              : [];
+            const rawLng = Number(coords[0]);
+            const rawLat = Number(coords[1]);
+            const validCoords = coords.length >= 2 && !isNaN(rawLat) && !isNaN(rawLng) && !(rawLat === 0 && rawLng === 0);
+
+            const name = props.Title || props.title || loc.name || props.name || 'Unnamed Place';
+            const address = loc.address || props.address || '';
+            const url = props.google_maps_url || props['Google Maps URL'] || props.url || '';
+            const note = props.Comment || props.comment || props.Note || props.note || '';
+            const tags = [];
+            if (loc.country_code) {
+              tags.push(String(loc.country_code).toUpperCase());
+            }
+
+            records.push(normalizeRecord({
+              name: name,
+              address: address,
+              city: parseCityFromAddress(address),
+              url: url,
+              note: note,
+              lat: validCoords ? rawLat : undefined,
+              lng: validCoords ? rawLng : undefined,
+              status: props.status || '',
+              cuisine: props.cuisine || 'Other',
+              rating: props.rating !== undefined ? props.rating : '',
+              price: props.price || '$$',
+              tags: tags
+            }, defaultStatus, 'geojson-' + fileSeed + '-' + i));
+          });
+          return records;
+        }
+
+        // Plain JSON backup array (MapVault export)
+        if (Array.isArray(data)) {
+          data.forEach((item, i) => {
+            if (!item || typeof item !== 'object') return;
+            records.push(normalizeRecord(item, defaultStatus, 'json-' + fileSeed + '-' + i));
+          });
+          return records;
+        }
+
+        throw new Error('Unsupported JSON structure.');
+      }
+
+      async function handleImportFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        const defaultStatus = $('importDefaultStatus').value;
+        const replaceMode = $('importReplaceMode').checked;
+
+        const working = replaceMode ? [] : restaurants.slice();
+        const existingUrls = new Set(working.map((r) => (r.url || '').trim().toLowerCase()).filter(Boolean));
+        const existingNames = new Set(working.map((r) => (r.name || '').trim().toLowerCase()).filter(Boolean));
+
+        let importedCount = 0;
+        let skippedCount = 0;
+        let failedFiles = 0;
+
+        for (let fi = 0; fi < files.length; fi++) {
+          const file = files[fi];
+          const ext = (file.name.split('.').pop() || '').toLowerCase();
+          try {
+            const text = await file.text();
+            const seed = String(Date.now()) + '-' + fi;
+            const parsed = (ext === 'json' || ext === 'geojson')
+              ? parseJSONToRecords(text, defaultStatus, seed)
+              : parseCSVToRecords(text, defaultStatus, seed);
+
+            for (let pi = 0; pi < parsed.length; pi++) {
+              const rec = parsed[pi];
+              const urlKey = (rec.url || '').trim().toLowerCase();
+              const nameKey = (rec.name || '').trim().toLowerCase();
+
+              if ((urlKey && existingUrls.has(urlKey)) || (nameKey && existingNames.has(nameKey))) {
+                skippedCount++;
+                continue;
+              }
+              working.unshift(rec);
+              if (urlKey) existingUrls.add(urlKey);
+              if (nameKey) existingNames.add(nameKey);
+              importedCount++;
+            }
+          } catch (err) {
+            console.error('Failed to import file:', file.name, err);
+            failedFiles++;
+          }
+        }
+
+        restaurants = working;
+        saveState();
+        populateDropdowns();
+        render();
+        closeModal('importModal');
+
+        if (failedFiles === files.length) {
+          showToast('Could not parse the selected file(s).', 'error');
+        } else {
+          const msg = 'Imported ' + importedCount + ' new place' + (importedCount === 1 ? '' : 's') +
+            ', skipped ' + skippedCount + ' duplicate' + (skippedCount === 1 ? '' : 's') +
+            (failedFiles > 0 ? ' (' + failedFiles + ' failed)' : '');
+          showToast(msg, importedCount > 0 ? 'success' : 'info');
+        }
+      }
+
+      function exportFilteredCSV() {
+        const list = getFilteredRestaurants();
+        if (!list.length) {
+          showToast('No restaurants to export.', 'error');
+          return;
+        }
+        const headers = ['Title', 'Status', 'Rating', 'Price', 'Cuisine', 'Location', 'Neighborhood', 'Address', 'Latitude', 'Longitude', 'Notes', 'URL', 'Tags'];
+        const csvCell = (val) => '"' + String(val === undefined || val === null ? '' : val).replace(/"/g, '""') + '"';
+        const lines = [headers.join(',')].concat(
+          list.map((r) => [
+            r.name,
+            r.status,
+            r.rating,
+            r.price,
+            r.cuisine,
+            r.city,
+            r.neighborhood,
+            r.address || '',
+            r.lat !== undefined ? r.lat : '',
+            r.lng !== undefined ? r.lng : '',
+            r.note || '',
+            r.url || '',
+            Array.isArray(r.tags) ? r.tags.join('; ') : ''
+          ].map(csvCell).join(','))
+        );
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mapvault-export-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported ' + list.length + ' restaurant' + (list.length === 1 ? '' : 's') + ' to CSV.', 'success');
+      }
+
+      function exportJSONBackup() {
+        if (!restaurants.length) {
+          showToast('No restaurants to export.', 'error');
+          return;
+        }
+        const blob = new Blob([JSON.stringify(restaurants, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mapvault-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported ' + restaurants.length + ' restaurant' + (restaurants.length === 1 ? '' : 's') + ' to JSON.', 'success');
+      }
+
+      function openModal(id) {
+        $(id).classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        $(id).classList.add('hidden');
+      }
+
+      function openEditModal(r) {
+        $('addModalTitle').textContent = r ? 'Edit Restaurant' : 'Add Restaurant';
+        $('formId').value = r ? r.id : '';
+        $('formName').value = r ? r.name : '';
+        $('formStatus').value = r ? r.status : 'Want to Go';
+        $('formCuisine').value = r ? (r.cuisine || '') : '';
+        $('formCity').value = r ? (r.city || '') : '';
+        $('formNeighborhood').value = r ? (r.neighborhood || '') : '';
+        $('formAddress').value = r ? (r.address || '') : '';
+        $('formRating').value = r && r.rating !== '' && r.rating !== undefined ? r.rating : '';
+        $('formPrice').value = r && r.price ? r.price : '$$';
+        $('formUrl').value = r ? (r.url || '') : '';
+        $('formLat').value = r && isValidCoord(r.lat) ? r.lat : '';
+        $('formLng').value = r && isValidCoord(r.lng) ? r.lng : '';
+        $('formTags').value = r && Array.isArray(r.tags) ? r.tags.join(', ') : '';
+        $('formNote').value = r ? (r.note || '') : '';
+        openModal('addModal');
+      }
+
+      function bindEvents() {
+        // Theme toggle
+        $('btnThemeToggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        });
+
+        // Search input
+        $('searchInput').addEventListener('input', (e) => {
+          filters.search = e.target.value;
+          $('btnClearSearch').classList.toggle('hidden', !filters.search);
+          render();
+        });
+        $('btnClearSearch').addEventListener('click', () => {
+          filters.search = '';
+          $('searchInput').value = '';
+          $('btnClearSearch').classList.add('hidden');
+          render();
+        });
+
+        // Status segmented toggle
+        document.querySelectorAll('.status-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            filters.status = btn.dataset.status;
+            document.querySelectorAll('.status-tab').forEach((b) => {
+              const active = b === btn;
+              b.className = active
+                ? 'status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'status-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+            });
+            render();
+          });
+        });
+
+        // Dropdown filters & sort
+        $('filterCuisine').addEventListener('change', (e) => {
+          filters.cuisine = e.target.value;
+          render();
+        });
+        $('filterCity').addEventListener('change', (e) => {
+          filters.city = e.target.value;
+          render();
+        });
+        $('filterRating').addEventListener('change', (e) => {
+          filters.minRating = parseFloat(e.target.value) || 0;
+          render();
+        });
+        $('sortBy').addEventListener('change', (e) => {
+          filters.sort = e.target.value;
+          render();
+        });
+
+        // Price filter pills
+        document.querySelectorAll('.price-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.price;
+            if (filters.prices.has(p)) {
+              filters.prices.delete(p);
+              btn.className = 'price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition';
+            } else {
+              filters.prices.add(p);
+              btn.className = 'price-pill flex-1 py-2 text-xs font-semibold rounded-lg border border-indigo-600 bg-indigo-600 text-white transition';
+            }
+            render();
+          });
+        });
+
+        // View toggle
+        $('btnViewCard').addEventListener('click', () => {
+          viewMode = 'card';
+          $('btnViewCard').className = 'p-1.5 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition';
+          $('btnViewTable').className = 'p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+          render();
+        });
+        $('btnViewTable').addEventListener('click', () => {
+          viewMode = 'table';
+          $('btnViewTable').className = 'p-1.5 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition';
+          $('btnViewCard').className = 'p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+          render();
+        });
+
+        // Filter reset buttons
+        $('btnResetFilters').addEventListener('click', resetFilters);
+        $('btnEmptyReset').addEventListener('click', resetFilters);
+
+        // Header actions
+        $('btnAddModal').addEventListener('click', () => openEditModal(null));
+        $('btnImportModal').addEventListener('click', () => openModal('importModal'));
+        $('btnExportCsv').addEventListener('click', exportFilteredCSV);
+        $('btnExportJson').addEventListener('click', exportJSONBackup);
+
+        // Close modal triggers
+        document.querySelectorAll('[data-close]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+        ['addModal', 'importModal'].forEach((id) => {
+          $(id).addEventListener('click', (e) => {
+            if (e.target.id === id) closeModal(id);
+          });
+        });
+
+        // Add / Edit form submission
+        $('restaurantForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const existingId = $('formId').value;
+          const existing = existingId ? restaurants.find((item) => item.id === existingId) : null;
+          const rawRating = $('formRating').value.trim();
+          const rawLat = $('formLat').value.trim();
+          const rawLng = $('formLng').value.trim();
+          const address = $('formAddress').value.trim();
+
+          const payload = {
+            id: existingId || ('r-' + Date.now()),
+            name: $('formName').value.trim(),
+            status: $('formStatus').value,
+            cuisine: $('formCuisine').value.trim() || 'Other',
+            city: $('formCity').value.trim() || parseCityFromAddress(address),
+            neighborhood: $('formNeighborhood').value.trim(),
+            address: address,
+            rating: rawRating !== '' ? Math.min(5, Math.max(0, parseFloat(rawRating))) : '',
+            price: $('formPrice').value,
+            url: $('formUrl').value.trim(),
+            lat: rawLat !== '' && !isNaN(parseFloat(rawLat)) ? parseFloat(rawLat) : undefined,
+            lng: rawLng !== '' && !isNaN(parseFloat(rawLng)) ? parseFloat(rawLng) : undefined,
+            tags: $('formTags').value.split(',').map((t) => t.trim()).filter(Boolean),
+            note: $('formNote').value.trim(),
+            addedAt: existing && existing.addedAt ? existing.addedAt : Date.now()
+          };
+
+          if (existingId) {
+            const idx = restaurants.findIndex((item) => item.id === existingId);
+            if (idx >= 0) restaurants[idx] = payload;
+            showToast('Updated "' + payload.name + '".', 'success');
+          } else {
+            restaurants.unshift(payload);
+            showToast('Added "' + payload.name + '".', 'success');
+          }
+          saveState();
+          populateDropdowns();
+          render();
+          closeModal('addModal');
+        });
+
+        // Import modal file picker & drag-and-drop
+        $('btnPickFiles').addEventListener('click', () => {
+          $('fileInput').click();
+        });
+        $('fileInput').addEventListener('change', (e) => {
+          handleImportFiles(e.target.files);
+          e.target.value = '';
+        });
+
+        const dropzone = $('dropzone');
+        ['dragenter', 'dragover'].forEach((ev) => {
+          dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('border-indigo-500', 'bg-indigo-50/60', 'dark:bg-indigo-950/30');
+          });
+        });
+        ['dragleave', 'drop'].forEach((ev) => {
+          dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/60', 'dark:bg-indigo-950/30');
+          });
+        });
+        dropzone.addEventListener('drop', (e) => {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            handleImportFiles(e.dataTransfer.files);
+          }
+        });
+
+        // Reset Samples & Clear All
+        const doResetSamples = () => {
+          restaurants = cloneSamples();
+          saveState();
+          populateDropdowns();
+          resetFilters();
+          showToast('Sample restaurants restored.', 'info');
+        };
+        $('btnResetSamples').addEventListener('click', doResetSamples);
+        $('btnEmptyLoadSample').addEventListener('click', doResetSamples);
+
+        $('btnClearAll').addEventListener('click', () => {
+          restaurants = [];
+          saveState();
+          populateDropdowns();
+          render();
+          showToast('All restaurants cleared.', 'info');
+        });
+
+        // Delegated actions on cards & table rows
+        $('resultsContainer').addEventListener('click', (e) => {
+          const toggleBtn = e.target.closest('[data-toggle-status]');
+          if (toggleBtn) {
+            const target = restaurants.find((item) => item.id === toggleBtn.dataset.toggleStatus);
+            if (target) {
+              target.status = target.status === 'Visited' ? 'Want to Go' : 'Visited';
+              saveState();
+              render();
+              showToast('Marked "' + target.name + '" as ' + target.status + '.', 'info');
+            }
+            return;
+          }
+
+          const editBtn = e.target.closest('[data-edit]');
+          if (editBtn) {
+            const target = restaurants.find((item) => item.id === editBtn.dataset.edit);
+            if (target) openEditModal(target);
+            return;
+          }
+
+          const deleteBtn = e.target.closest('[data-delete]');
+          if (deleteBtn) {
+            const targetId = deleteBtn.dataset.delete;
+            const target = restaurants.find((item) => item.id === targetId);
+            if (target) {
+              restaurants = restaurants.filter((item) => item.id !== targetId);
+              saveState();
+              populateDropdowns();
+              render();
+              showToast('Deleted "' + target.name + '".', 'info');
+            }
+          }
+        });
+      }
+
+      // Initialize app
+      initTheme();
+      loadState();
+      populateDropdowns();
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
